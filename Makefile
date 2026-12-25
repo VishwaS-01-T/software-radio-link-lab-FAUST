@@ -19,7 +19,11 @@ test-all:
 # Regenerate every plot and CSV in results/.
 results:
 	$(PY) experiments/e01_ber.py
+	$(PY) experiments/e01_ber.py --sps 8
 	$(PY) experiments/e01_constellation.py
+	$(PY) experiments/e02_eye.py
+	$(PY) experiments/e03_isi.py
+	$(PY) experiments/e04_detection.py
 
 clean:
 	rm -rf .pytest_cache build *.egg-info
