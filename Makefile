@@ -1,4 +1,8 @@
 PY := .venv/bin/python
+# Faust for E10: defaults to an installed `faust`; pass paths for an uninstalled build.
+FAUST ?= $(shell command -v faust)
+FAUST_LIB ?=
+FAUST_ARCH ?=
 
 .PHONY: venv test test-all data results web analyser clean
 
@@ -34,6 +38,8 @@ results: data
 	$(PY) experiments/e08a_tone.py
 	$(PY) experiments/e08b_hopping.py
 	$(PY) experiments/e09_analyser.py
+	FAUST="$(FAUST)" FAUST_LIB="$(FAUST_LIB)" FAUST_ARCH="$(FAUST_ARCH)" $(PY) experiments/e10_faust.py
+	$(PY) experiments/e11_link_study.py
 
 # Build the browser front end into web/dist.
 web:

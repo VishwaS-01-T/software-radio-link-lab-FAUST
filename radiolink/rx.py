@@ -10,7 +10,7 @@ Detection comes before the tracking loops, unlike a continuous-stream receiver. 
 the loops have nothing to lock to until the frame arrives, and starting them on the preamble
 with known timing and phase avoids the loops wandering in noise first.
 
-receive_aligned() is the week 2 receiver, kept as a baseline: no frequency correction and no
+receive_aligned() is the earlier receiver, kept as a baseline: no frequency correction and no
 timing recovery.
 """
 
@@ -101,7 +101,7 @@ def receive_aligned(
     span: int = 10,
     threshold: float | None = None,
 ) -> frame.Frame | None:
-    """Week 2 baseline: detect, take the phase from the preamble, sample at the detected peak."""
+    """Baseline: detect, take the phase from the preamble, sample at the detected peak."""
     p = frame.preamble_symbols(scheme)
     if threshold is None:
         threshold = sync.threshold_for_pfa(DEFAULT_PFA, p.size)

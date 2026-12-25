@@ -4,7 +4,23 @@ A software model of a digital radio link: modem, channel, synchronising receiver
 frequency hopping and a real-time spectrum analyser. Every block is checked against theory or a
 reference implementation before the next block is built on it.
 
-Status: week 5 of 6 (real-time spectrum analyser with interference detection).
+![Signal chain and synchronising receiver](results/e05_sync.png)
+
+## Results at a glance
+
+| Experiment | What it shows | Headline result |
+| --- | --- | --- |
+| E1 | Simulator validity | BER within 0.03 dB of theory, with and without pulse shaping |
+| E2, E3 | Pulse shaping | Eye 34% open at 10 dB; residual ISI −41 dB at a 10-symbol RRC span |
+| E4 | Frame detection | 99% of frames found from −6 dB; false alarms match the closed form (1 − t²)^62 |
+| E5 | Synchronisation | Frequency, phase, timing and clock offsets recovered with a 0.15 dB penalty |
+| E6 | Error correction | Soft Viterbi gains 4.9 dB over uncoded at BER 1e-4, 2.3 dB over hard decisions |
+| E7 | Interleaving | Frame errors stay near 5–8% for bursts up to 16 symbols, against 80–95% without |
+| E8a | Narrowband interference | An in-band tone hurts; the matched filter removes an out-of-band one |
+| E8b | Frequency hopping | With 4 of 16 channels interfered: 1.5% frame loss against 27% on a fixed channel |
+| E9 | Spectrum analyser | Interferer flagged 0.19 s after it appears; 30–45 MS/s on one core |
+| E10 | FAUST cross-check | FAUST-generated C++ matches SciPy to −297 dB in double, −135 dB in float |
+| E11 | Link study for Project 1 | MAVLink frames: 2% loss at 3.1 dB, 0.1% at 4.1 dB; netem profiles derived |
 
 ## Run it
 
@@ -12,13 +28,18 @@ Status: week 5 of 6 (real-time spectrum analyser with interference detection).
 make venv      # create .venv and install the package with test and analyser dependencies
 make test      # fast tests, as CI runs them
 make data      # generate the I/Q recording in data/ (6 MB, not committed)
-make results   # regenerate every plot and CSV in results/ (about 6 minutes)
+make results   # regenerate every plot and CSV in results/ (about 10 minutes)
 make analyser  # build the web UI and serve the live analyser at http://localhost:8000
 ```
 
-`make analyser` needs Node.js for the front end.
+`make analyser` needs Node.js. E10 needs the Faust compiler and a C++ compiler; without them it
+prints SKIP. For an uninstalled Faust build, pass its paths:
 
-## Results so far
+```bash
+make results FAUST=~/faust/build/bin/faust FAUST_LIB=~/faust/libraries FAUST_ARCH=~/faust/architecture
+```
+
+## Results
 
 ### E1: simulated BER matches theory
 
@@ -70,8 +91,8 @@ position. With it, frames are found 99 percent of the time from −6 dB Eb/N0, a
 where the payload becomes reliable, so the preamble is not the bottleneck.
 
 Frame detection is tested without frequency offset. At an offset of 1 percent of the symbol rate,
-the phase turns about 227° across the preamble and coherent correlation collapses. Week 3 removes
-the offset first.
+the phase turns about 227° across the preamble and coherent correlation collapses. The
+synchronising receiver (E5) removes the offset first.
 
 ### E5: the synchronising receiver
 
@@ -146,8 +167,7 @@ A continuous tone at 0.1 × symbol rate sits inside the signal band and raises t
 2e-4 to 0.4 as it grows to 10 dB above the signal. The same tone at 0.8 × symbol rate is outside the
 band, and the matched filter removes it completely. Coding shows a cliff: soft Viterbi is worse than
 uncoded when the interferer is as strong as the signal, then error-free (in 1e6 bits) from about
-7.5 dB SIR. The script also writes `data/tone_interference.sigmf-data`, a 2 MS/s recording in
-which the tone switches on halfway through, for the week 5 spectrum analyser.
+7.5 dB SIR.
 
 ### E8b: frequency hopping
 
@@ -200,7 +220,8 @@ alarm are not learned, so a persistent interferer stays flagged rather than beco
 - **Occupied bandwidth:** 99 percent of RRC-shaped QPSK (roll-off 0.35) lies within 1.164 × the
   symbol rate, against 1.167 for an ideal raised cosine. That is less than the full (1 + β) = 1.35
   width, because the roll-off region carries little power.
-- **Speed:** about 40 MS/s on one core with all detectors, 20 times the 2 MS/s demo rate. Live,
+- **Speed:** 30 to 45 MS/s on one core with all detectors, depending on machine load: 15 to 20
+  times the 2 MS/s demo rate. Live,
   including the server and the synthetic source, the real-time factor is about 0.1 with no
   dropped blocks.
 
@@ -215,6 +236,67 @@ Three problems found while building it:
   interferer was present from the start and never counted as new. The new 6 s recording gives the
   analyser 4 s to learn a baseline first.
 
+### E10: FAUST-generated DSP against SciPy
+
+![FAUST cross-check](results/e10_faust.png)
+
+Three Faust programs ([faust/](faust/)) are compiled to C++ in float and in double precision:
+
+- a 63-tap FIR, using SciPy's `firwin` taps;
+- a 4th-order Butterworth low-pass (`fi.lowpass`);
+- a two-channel downconverter: a phase-accumulator NCO, a complex mixer and low-pass filters.
+
+Each runs on impulse, chirp and noise inputs and is compared with the same operation in SciPy.
+The double builds agree to between −297 and −331 dB, which is double-precision rounding. The float
+builds agree to between −135 and −155 dB, which is float32 rounding. So Faust's Butterworth design
+is numerically the same filter as SciPy's. The fused Faust downconverter runs about three times faster
+than the equivalent SciPy chain.
+
+**A trap for radio work.** Faust is an audio language: `platform.lib` clamps `ma.SR` to 192 kHz.
+At 2 MS/s, a cutoff written in Hz would silently be designed for 192 kHz. The programs therefore
+write every frequency as a fraction of `ma.SR`, and the comparison runs at 96 kHz. The same
+coefficients apply unchanged at any sample rate.
+
+### E11: link study for the fleet telemetry project
+
+![Link study](results/e11_link.png)
+
+Real MAVLink 2 messages packed by pymavlink (HEARTBEAT 21 bytes, GLOBAL_POSITION_INT 40,
+SYS_STATUS 43) are carried in this project's frames over QPSK, assuming ideal synchronisation (E5
+measured its cost at 0.15 dB). Uncoded frame error rates match 1 − (1 − BER)^n. With the K=7
+code and soft Viterbi, a GLOBAL_POSITION_INT frame is lost 2% of the time at 3.1 dB and 0.1% at
+4.1 dB. One decibel separates a marginal link from a good one.
+
+Frames sent back to back through a fading channel (8 ms fades, 2% of the time) are also lost about
+2% of the time, but in bursts averaging 5.8 frames. A two-state Gilbert model fitted to the loss
+sequence matches the loss rate and mean burst length. It predicts more single-frame bursts than
+occur, because one fade usually spans several frames; netem's four-state loss model would fit the
+shape better. The resulting profiles for the Project 1 reliability lab are in
+[results/e11_netem_profiles.md](results/e11_netem_profiles.md):
+
+| Profile | Frame loss | netem |
+| --- | --- | --- |
+| good | 0.1%, independent | `netem loss 0.1%` |
+| marginal | 2%, independent | `netem loss 2.0%` |
+| fading | 2%, in bursts of about 6 frames | `netem loss gemodel 0.36% 17.35% 100% 0%` |
+
+## Limitations
+
+- Everything is simulated. Nothing is transmitted, and the RTL-SDR path is receive-only.
+- The frequency-hopping model simulates each hop at baseband with its own noise level, not as a
+  wideband waveform. The hop sequence comes from a seeded generator, not a keyed one.
+- The burst-noise experiments use hard decisions. Soft decoding there would need per-symbol noise
+  estimates (CSI) to keep noisy burst symbols from dominating.
+- The link study assumes ideal synchronisation. The full receiver costs 0.15 dB more (E5).
+
+## What next
+
+- Port the receiver core (Gardner, Costas, Viterbi) to C++, or generate it with Faust where it fits.
+- OFDM and a multipath fading channel.
+- A GNU Radio out-of-tree block wrapping the receiver.
+- Soft decoding with per-symbol noise estimates in the burst and hopping experiments.
+- netem's four-state loss model for the fading profile.
+
 ## Layout
 
 ```text
@@ -228,7 +310,7 @@ radiolink/
   frame.py     preamble, header, payload and CRC: build and parse
   tx.py        frame to shaped waveform
   sync.py      coarse frequency, preamble detection, Gardner timing, Costas carrier loop
-  rx.py        synchronising receiver, plus the week 2 baseline
+  rx.py        synchronising receiver, plus a baseline without frequency or timing recovery
   metrics.py   BER Monte Carlo, EVM
   theory.py    theoretical BER
   sim.py       end-to-end BER helpers
@@ -239,6 +321,7 @@ analyzer/
   engine.py    blocks to frames, with measurements and real-time factor
   server.py    FastAPI WebSocket server and static UI
 web/           React and TypeScript front end (Vite)
+faust/         Faust programs (FIR, low-pass, downconverter) and the C++ harness for E10
 experiments/   one script per experiment, each writing results/eNN_*.csv and .png
 results/       generated output, never edited by hand
 data/          generated I/Q recordings in SigMF format (make data)

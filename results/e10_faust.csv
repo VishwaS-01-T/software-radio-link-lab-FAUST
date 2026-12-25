@@ -1,0 +1,22 @@
+program,precision,signal,error_to_signal_db,max_abs_error
+fir,float,impulse,-155.1,4.997e-09
+fir,double,impulse,-331.4,6.939e-18
+fir,float,chirp,-143.8,1.366e-07
+fir,double,chirp,-313.5,6.661e-16
+fir,float,noise,-142.9,2.103e-07
+fir,double,noise,-312.6,8.882e-16
+lowpass,float,impulse,-140.2,2.171e-08
+lowpass,double,impulse,-303.5,1.665e-16
+lowpass,float,chirp,-137.0,3.378e-07
+lowpass,double,chirp,-305.0,1.776e-15
+lowpass,float,noise,-136.6,4.278e-07
+lowpass,double,noise,-305.0,1.776e-15
+ddc,float,impulse,-142.4,1.087e-08
+ddc,double,impulse,-305.0,1.110e-16
+ddc,float,tone and noise,-134.8,4.604e-07
+ddc,double,tone and noise,-296.5,4.441e-15
+
+program,faust_float_msps,faust_double_msps,scipy_msps
+fir,44.2,34.7,31.8
+lowpass,110.0,114.7,97.9
+ddc,29.4,25.2,10.2

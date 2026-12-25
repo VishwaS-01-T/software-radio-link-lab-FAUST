@@ -8,11 +8,11 @@ measure,value
 "99% OBW beta 0.2, measured / theory (x symbol rate)",1.070 / 1.073
 "99% OBW beta 0.35, measured / theory (x symbol rate)",1.164 / 1.167
 "99% OBW beta 0.5, measured / theory (x symbol rate)",1.264 / 1.268
-throughput FFT 1024 (MS/s),26.9
-throughput FFT 2048 (MS/s),33.5
-throughput FFT 4096 (MS/s),37.1
-throughput FFT 8192 (MS/s),34.4
-throughput FFT 16384 (MS/s),26.9
+throughput FFT 1024 (MS/s),21.9
+throughput FFT 2048 (MS/s),27.9
+throughput FFT 4096 (MS/s),30.9
+throughput FFT 8192 (MS/s),28.2
+throughput FFT 16384 (MS/s),22.0
 recorded interferer flagged at (s),4.19
 frequency error within 1 bin,PASS
 bin-centred level within 0.5 dB,PASS

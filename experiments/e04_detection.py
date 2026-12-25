@@ -42,7 +42,7 @@ def detection_curve(rng: np.random.Generator, threshold: float) -> list[tuple[fl
             if n0 is None:
                 continue
             # Within half a symbol counts as found: the raised-cosine main lobe is wide, so at low SNR
-            # the peak can land a sample or two off, which timing recovery (week 3) corrects.
+            # the peak can land a sample or two off, which timing recovery (E5) corrects.
             if abs(n0 - (start + truth_offset)) <= SPS // 2:
                 hits += 1
             else:
