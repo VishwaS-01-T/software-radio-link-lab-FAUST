@@ -11,7 +11,7 @@ def frame_symbols(payload: bytes, seq: int, scheme: str = "qpsk", msg_type: int 
     b = frame.build(payload, seq, msg_type)
     if b.size % k:
         b = np.concatenate([b, np.zeros(k - b.size % k, dtype=np.uint8)])
-    return np.concatenate([frame.preamble_symbols(), mod.MODULATORS[scheme](b)])
+    return np.concatenate([frame.preamble_symbols(scheme), mod.MODULATORS[scheme](b)])
 
 
 def transmit(

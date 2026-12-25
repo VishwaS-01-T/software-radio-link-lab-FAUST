@@ -42,6 +42,15 @@ def ber_monte_carlo(
     return BerResult(errors, bits)
 
 
+def ebn0_at_ber(ebn0_db: np.ndarray, ber: np.ndarray, target: float) -> float:
+    """Eb/N0 where a BER curve crosses `target`, interpolating log10(BER) linearly in dB."""
+    ebn0_db, ber = np.asarray(ebn0_db, dtype=np.float64), np.asarray(ber, dtype=np.float64)
+    logb = np.log10(np.maximum(ber, 1e-300))
+    i = int(np.flatnonzero(logb < np.log10(target))[0])
+    x0, x1, y0, y1 = ebn0_db[i - 1], ebn0_db[i], logb[i - 1], logb[i]
+    return float(x0 + (np.log10(target) - y0) * (x1 - x0) / (y1 - y0))
+
+
 def evm_rms(received: np.ndarray, reference: np.ndarray) -> float:
     """RMS error vector magnitude as a fraction of the reference RMS amplitude.
 

@@ -26,14 +26,6 @@ TARGET_BER = 1e-4
 TOLERANCE_DB = 0.25
 
 
-def ebn0_at_ber(ebn0_db: np.ndarray, ber: np.ndarray, target: float) -> float:
-    """Interpolate log10(BER) linearly in dB to find where the curve crosses `target`."""
-    logb = np.log10(ber)
-    i = np.flatnonzero(logb < np.log10(target))[0]
-    x0, x1, y0, y1 = ebn0_db[i - 1], ebn0_db[i], logb[i - 1], logb[i]
-    return float(x0 + (np.log10(target) - y0) * (x1 - x0) / (y1 - y0))
-
-
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--sps", type=int, default=1, help="samples per symbol (1 = no pulse shaping)")
@@ -69,7 +61,7 @@ def main() -> int:
     passed = True
     summary = []
     for scheme in SCHEMES:
-        x = ebn0_at_ber(EBN0_DB, sim_ber[scheme], TARGET_BER)
+        x = metrics.ebn0_at_ber(EBN0_DB, sim_ber[scheme], TARGET_BER)
         delta = x - theory_x
         ok = abs(delta) <= TOLERANCE_DB
         passed &= ok

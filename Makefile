@@ -24,6 +24,7 @@ results:
 	$(PY) experiments/e02_eye.py
 	$(PY) experiments/e03_isi.py
 	$(PY) experiments/e04_detection.py
+	$(PY) experiments/e05_sync.py
 
 clean:
 	rm -rf .pytest_cache build *.egg-info

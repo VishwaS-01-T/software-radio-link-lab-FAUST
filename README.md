@@ -4,14 +4,14 @@ A software model of a digital radio link: modem, channel, synchronising receiver
 frequency hopping and a real-time spectrum analyser. Every block is checked against theory or a
 reference implementation before the next block is built on it.
 
-Status: week 2 of 6 (pulse shaping, framing, channel impairments, frame detection).
+Status: week 3 of 6 (synchronisation: frequency, timing and carrier recovery).
 
 ## Run it
 
 ```bash
 make venv      # create .venv and install the package with test dependencies
 make test      # fast tests, as CI runs them
-make results   # regenerate every plot and CSV in results/ (about 2 minutes)
+make results   # regenerate every plot and CSV in results/ (about 3 minutes)
 ```
 
 ## Results so far
@@ -69,6 +69,50 @@ Frame detection is tested without frequency offset. At an offset of 1 percent of
 the phase turns about 227° across the preamble and coherent correlation collapses. Week 3 removes
 the offset first.
 
+### E5: the synchronising receiver
+
+![Synchronisation](results/e05_sync.png)
+
+The receiver handles a carrier frequency offset, an unknown phase, a fractional timing offset, a
+sample-clock offset and an unknown frame start, all at once:
+
+```text
+coarse frequency (4th power) -> correct -> matched filter -> preamble detection
+-> Gardner timing from the detected start -> carrier phase from the preamble
+-> Costas loop -> 90-degree ambiguity check -> demap -> parse
+```
+
+With an offset of 1 percent of the symbol rate, random phase, a 0.37-symbol timing offset and a
+50 ppm clock offset, it reaches BER 1e-3 only 0.15 dB later than ideal synchronisation (target:
+under 1 dB). No frame was lost at any Eb/N0 from 2 to 9 dB.
+
+- **Coarse frequency.** The 4th power of QPSK carries a tone at 4× the offset. Over a 600-symbol
+  burst the estimate is within about 1e-5 of the symbol rate from 1 dB upwards. Below that it falls
+  off a cliff, as threshold estimators do, so at very low Eb/N0 the frequency estimate fails before
+  frame detection does (which works down to −6 dB).
+- **Timing.** The Gardner loop starts from the detected peak, refined with a parabola, and holds
+  0.15 samples RMS (2 percent of a symbol) at 10 dB. That residual is the detector's
+  pattern-dependent jitter, not noise.
+- **Carrier.** The Costas loop is data-aided over the preamble and decision-directed after it. Given
+  a deliberate residual of 3 millicycles per symbol, about 300× what the coarse stage leaves, it
+  locks within about 90 symbols.
+
+Two design decisions:
+
+- **Detection before the loops.** A continuous-stream receiver runs its loops all the time and finds
+  the frame last. In a burst there is nothing to lock to before the frame arrives, so this receiver
+  detects first and starts the loops on the preamble with known timing and phase.
+- **The preamble sits on the QPSK diagonal.** Raised to the 4th power, QPSK symbols become −1 but
+  plain BPSK symbols become +1. An unrotated BPSK preamble would produce a tone of opposite sign
+  to the data and partly cancel it in the frequency estimator.
+
+**A bug worth remembering.** The first version seeded the Costas loop with a frequency estimate
+from the 63 preamble symbols (lag-1 phase differences). At 4.5 dB that estimate is off by about
+0.08 rad/symbol. The loop could not remove it before the data started, and 7 percent of frames
+slipped by 90° or 180° (BER 0.5 or 0.9 for the whole frame). The 4th-power estimate over the
+whole burst is around 1000× more accurate, so the loop now starts at zero residual frequency and
+takes only the phase from the preamble. Catastrophic frames at 4.5 dB went from 21 in 300 to 0.
+
 ## Layout
 
 ```text
@@ -76,11 +120,11 @@ radiolink/
   bits.py      PRBS-15, CRC-16/CCITT-FALSE, byte and bit conversion
   mod.py       BPSK and Gray-mapped QPSK, hard demapping
   pulse.py     RRC design, shaping, matched filter, residual ISI
-  channel.py   AWGN, frequency and phase offset, fractional delay, random start
+  channel.py   AWGN, frequency and phase offset, fractional delay, sample-clock offset, random start
   frame.py     preamble, header, payload and CRC: build and parse
   tx.py        frame to shaped waveform
-  sync.py      preamble correlation metric, detection threshold
-  rx.py        week 2 receiver: detect, derotate, sample, parse
+  sync.py      coarse frequency, preamble detection, Gardner timing, Costas carrier loop
+  rx.py        synchronising receiver, plus the week 2 baseline
   metrics.py   BER Monte Carlo, EVM
   theory.py    theoretical BER
   sim.py       end-to-end BER helpers

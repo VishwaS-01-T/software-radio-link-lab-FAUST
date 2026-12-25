@@ -55,6 +55,26 @@ def fractional_delay(x: np.ndarray, delay_samples: float, ntaps: int = 63) -> np
     return np.concatenate([np.zeros(d_int, dtype=y.dtype), y])
 
 
+def sample_clock_offset(x: np.ndarray, ppm: float, ntaps: int = 31) -> np.ndarray:
+    """Resample as if the receiver's sample clock ran ppm parts per million slow.
+
+    Output sample m is the input at time m * (1 + ppm * 1e-6), found by windowed-sinc
+    interpolation, so the symbol timing drifts by ppm * 1e-6 samples per sample.
+    """
+    eps = ppm * 1e-6
+    n_out = int((x.size - 1) / (1 + eps)) + 1
+    tau = np.arange(n_out) * (1 + eps)
+    base = np.floor(tau).astype(np.int64)
+    frac = tau - base
+    half = ntaps // 2
+    offsets = np.arange(-half, half + 1)
+    idx = base[:, None] + offsets[None, :]
+    w = np.sinc(frac[:, None] - offsets[None, :]) * np.blackman(ntaps)[None, :]
+    w /= w.sum(axis=1, keepdims=True)
+    padded = np.concatenate([np.zeros(half, dtype=np.complex128), x, np.zeros(half + 1, dtype=np.complex128)])
+    return np.sum(padded[idx + half] * w, axis=1)
+
+
 def pad_random(x: np.ndarray, rng: np.random.Generator, max_pad: int) -> tuple[np.ndarray, int]:
     """Place x at a random offset in a buffer of len(x) + max_pad zeros. Returns (buffer, start)."""
     start = int(rng.integers(0, max_pad + 1))
@@ -74,14 +94,18 @@ def apply(
     cfo_norm: float = 0.0,
     phase_rad: float = 0.0,
     timing_offset: float = 0.0,
+    clock_ppm: float = 0.0,
     max_pad: int = 0,
 ) -> tuple[np.ndarray, int]:
-    """Timing offset (in symbols), frequency and phase offset, a random start, then AWGN.
+    """Timing offset (in symbols), sample-clock offset, a random start, frequency and phase
+    offset, then AWGN.
 
     Returns (received, start), where start is the sample index at which the undelayed
     transmit waveform would begin; the timing offset adds timing_offset * sps on top.
     """
     y = fractional_delay(tx, timing_offset * sps) if timing_offset else tx.astype(np.complex128)
+    if clock_ppm:
+        y = sample_clock_offset(y, clock_ppm)
     start = 0
     if max_pad:
         y, start = pad_random(y, rng, max_pad)

@@ -5,6 +5,11 @@ On air:   [ preamble: 63 BPSK symbols ][ header | payload | CRC-16 : data symbol
 Header (4 bytes): version (4 bits) | message type (4 bits) | sequence (8 bits) | payload length (16 bits)
 CRC-16/CCITT-FALSE covers header and payload. The preamble is a maximal-length sequence: its
 periodic autocorrelation is 63 at zero lag and -1 elsewhere, which makes it easy to find in noise.
+
+For QPSK frames the BPSK preamble is rotated by 45 degrees onto the QPSK diagonal. Raised to
+the 4th power, QPSK symbols all become -1 but unrotated BPSK symbols become +1; without the
+rotation the preamble and the data would produce opposite-sign tones in the 4th-power
+frequency estimator and partly cancel.
 """
 
 from dataclasses import dataclass
@@ -32,9 +37,10 @@ def mseq63() -> np.ndarray:
     return out
 
 
-def preamble_symbols() -> np.ndarray:
-    """The preamble as unit-energy BPSK symbols (bit 0 -> +1, bit 1 -> -1)."""
-    return (1.0 - 2.0 * mseq63()).astype(np.complex128)
+def preamble_symbols(scheme: str = "qpsk") -> np.ndarray:
+    """The preamble as unit-energy BPSK symbols (bit 0 -> +1, bit 1 -> -1), rotated 45 degrees for QPSK."""
+    rotation = np.exp(1j * np.pi / 4) if scheme == "qpsk" else 1.0
+    return (1.0 - 2.0 * mseq63()) * rotation + 0j
 
 
 @dataclass
