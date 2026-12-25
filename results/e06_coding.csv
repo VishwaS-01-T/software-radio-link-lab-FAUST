@@ -1,0 +1,69 @@
+scheme,ebn0_db,bits,errors,ber
+Uncoded QPSK,0.0,200000,15802,7.9010e-02
+Uncoded QPSK,0.5,200000,13307,6.6535e-02
+Uncoded QPSK,1.0,200000,11369,5.6845e-02
+Uncoded QPSK,1.5,200000,9376,4.6880e-02
+Uncoded QPSK,2.0,200000,7491,3.7455e-02
+Uncoded QPSK,2.5,200000,5798,2.8990e-02
+Uncoded QPSK,3.0,200000,4533,2.2665e-02
+Uncoded QPSK,3.5,200000,3306,1.6530e-02
+Uncoded QPSK,4.0,200000,2523,1.2615e-02
+Uncoded QPSK,4.5,200000,1740,8.7000e-03
+Uncoded QPSK,5.0,200000,1174,5.8700e-03
+Uncoded QPSK,5.5,200000,810,4.0500e-03
+Uncoded QPSK,6.0,200000,508,2.5400e-03
+Uncoded QPSK,6.5,200000,268,1.3400e-03
+Uncoded QPSK,7.0,400000,312,7.8000e-04
+Uncoded QPSK,7.5,600000,234,3.9000e-04
+Uncoded QPSK,8.0,1200000,238,1.9833e-04
+Uncoded QPSK,8.5,2600000,203,7.8077e-05
+Uncoded QPSK,9.0,6000000,202,3.3667e-05
+Uncoded QPSK,9.5,6000000,68,1.1333e-05
+Uncoded QPSK,10.0,6000000,15,2.5000e-06
+"Hamming(7,4), hard",0.0,200000,23769,1.1885e-01
+"Hamming(7,4), hard",0.5,200000,20365,1.0182e-01
+"Hamming(7,4), hard",1.0,200000,16867,8.4335e-02
+"Hamming(7,4), hard",1.5,200000,13767,6.8835e-02
+"Hamming(7,4), hard",2.0,200000,10765,5.3825e-02
+"Hamming(7,4), hard",2.5,200000,8500,4.2500e-02
+"Hamming(7,4), hard",3.0,200000,6548,3.2740e-02
+"Hamming(7,4), hard",3.5,200000,4626,2.3130e-02
+"Hamming(7,4), hard",4.0,200000,3305,1.6525e-02
+"Hamming(7,4), hard",4.5,200000,2143,1.0715e-02
+"Hamming(7,4), hard",5.0,200000,1397,6.9850e-03
+"Hamming(7,4), hard",5.5,200000,807,4.0350e-03
+"Hamming(7,4), hard",6.0,200000,508,2.5400e-03
+"Hamming(7,4), hard",6.5,200000,236,1.1800e-03
+"Hamming(7,4), hard",7.0,400000,234,5.8500e-04
+"Hamming(7,4), hard",7.5,800000,258,3.2250e-04
+"Hamming(7,4), hard",8.0,2000000,224,1.1200e-04
+"Hamming(7,4), hard",8.5,4800000,210,4.3750e-05
+"Hamming(7,4), hard",9.0,6000000,91,1.5167e-05
+"Hamming(7,4), hard",9.5,6000000,31,5.1667e-06
+"Hamming(7,4), hard",10.0,6000000,14,2.3333e-06
+"Conv. K=7 r=1/2, hard Viterbi",0.0,200000,74066,3.7033e-01
+"Conv. K=7 r=1/2, hard Viterbi",0.5,200000,62572,3.1286e-01
+"Conv. K=7 r=1/2, hard Viterbi",1.0,200000,49803,2.4901e-01
+"Conv. K=7 r=1/2, hard Viterbi",1.5,200000,36609,1.8305e-01
+"Conv. K=7 r=1/2, hard Viterbi",2.0,200000,23139,1.1570e-01
+"Conv. K=7 r=1/2, hard Viterbi",2.5,200000,12806,6.4030e-02
+"Conv. K=7 r=1/2, hard Viterbi",3.0,200000,6613,3.3065e-02
+"Conv. K=7 r=1/2, hard Viterbi",3.5,200000,2679,1.3395e-02
+"Conv. K=7 r=1/2, hard Viterbi",4.0,200000,1154,5.7700e-03
+"Conv. K=7 r=1/2, hard Viterbi",4.5,200000,418,2.0900e-03
+"Conv. K=7 r=1/2, hard Viterbi",5.0,400000,237,5.9250e-04
+"Conv. K=7 r=1/2, hard Viterbi",5.5,1200000,229,1.9083e-04
+"Conv. K=7 r=1/2, hard Viterbi",6.0,4000000,201,5.0250e-05
+"Conv. K=7 r=1/2, hard Viterbi",6.5,6000000,42,7.0000e-06
+"Conv. K=7 r=1/2, hard Viterbi",7.0,6000000,5,8.3333e-07
+"Conv. K=7 r=1/2, soft Viterbi",0.0,200000,31347,1.5674e-01
+"Conv. K=7 r=1/2, soft Viterbi",0.5,200000,17858,8.9290e-02
+"Conv. K=7 r=1/2, soft Viterbi",1.0,200000,8559,4.2795e-02
+"Conv. K=7 r=1/2, soft Viterbi",1.5,200000,2791,1.3955e-02
+"Conv. K=7 r=1/2, soft Viterbi",2.0,200000,879,4.3950e-03
+"Conv. K=7 r=1/2, soft Viterbi",2.5,200000,245,1.2250e-03
+"Conv. K=7 r=1/2, soft Viterbi",3.0,600000,262,4.3667e-04
+"Conv. K=7 r=1/2, soft Viterbi",3.5,2200000,206,9.3636e-05
+"Conv. K=7 r=1/2, soft Viterbi",4.0,6000000,64,1.0667e-05
+"Conv. K=7 r=1/2, soft Viterbi",4.5,6000000,14,2.3333e-06
+"Conv. K=7 r=1/2, soft Viterbi",5.0,6000000,3,5.0000e-07

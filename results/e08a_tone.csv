@@ -1,0 +1,40 @@
+case,sir_db,bits,errors,ber
+"in band (0.1 Rs), uncoded",-10.0,50000,20952,4.1904e-01
+"in band (0.1 Rs), uncoded",-7.5,50000,20190,4.0380e-01
+"in band (0.1 Rs), uncoded",-5.0,50000,18619,3.7238e-01
+"in band (0.1 Rs), uncoded",-2.5,50000,15961,3.1922e-01
+"in band (0.1 Rs), uncoded",0.0,50000,11754,2.3508e-01
+"in band (0.1 Rs), uncoded",2.5,50000,6109,1.2218e-01
+"in band (0.1 Rs), uncoded",5.0,50000,2292,4.5840e-02
+"in band (0.1 Rs), uncoded",7.5,50000,756,1.5120e-02
+"in band (0.1 Rs), uncoded",10.0,100000,505,5.0500e-03
+"in band (0.1 Rs), uncoded",12.5,150000,323,2.1533e-03
+"in band (0.1 Rs), uncoded",15.0,350000,330,9.4286e-04
+"in band (0.1 Rs), uncoded",17.5,550000,314,5.7091e-04
+"in band (0.1 Rs), uncoded",20.0,900000,323,3.5889e-04
+"in band (0.1 Rs), soft Viterbi",-10.0,50000,25017,5.0034e-01
+"in band (0.1 Rs), soft Viterbi",-7.5,50000,25009,5.0018e-01
+"in band (0.1 Rs), soft Viterbi",-5.0,50000,24599,4.9198e-01
+"in band (0.1 Rs), soft Viterbi",-2.5,50000,24408,4.8816e-01
+"in band (0.1 Rs), soft Viterbi",0.0,50000,15100,3.0200e-01
+"in band (0.1 Rs), soft Viterbi",2.5,50000,323,6.4600e-03
+"in band (0.1 Rs), soft Viterbi",5.0,1000000,15,1.5000e-05
+"in band (0.1 Rs), soft Viterbi",7.5,1000000,0,0.0000e+00
+"in band (0.1 Rs), soft Viterbi",10.0,1000000,0,0.0000e+00
+"in band (0.1 Rs), soft Viterbi",12.5,1000000,0,0.0000e+00
+"in band (0.1 Rs), soft Viterbi",15.0,1000000,0,0.0000e+00
+"in band (0.1 Rs), soft Viterbi",17.5,1000000,0,0.0000e+00
+"in band (0.1 Rs), soft Viterbi",20.0,1000000,0,0.0000e+00
+"out of band (0.8 Rs), uncoded",-10.0,1000000,196,1.9600e-04
+"out of band (0.8 Rs), uncoded",-7.5,1000000,187,1.8700e-04
+"out of band (0.8 Rs), uncoded",-5.0,1000000,165,1.6500e-04
+"out of band (0.8 Rs), uncoded",-2.5,1000000,216,2.1600e-04
+"out of band (0.8 Rs), uncoded",0.0,1000000,179,1.7900e-04
+"out of band (0.8 Rs), uncoded",2.5,1000000,202,2.0200e-04
+"out of band (0.8 Rs), uncoded",5.0,1000000,186,1.8600e-04
+"out of band (0.8 Rs), uncoded",7.5,1000000,230,2.3000e-04
+"out of band (0.8 Rs), uncoded",10.0,1000000,195,1.9500e-04
+"out of band (0.8 Rs), uncoded",12.5,1000000,174,1.7400e-04
+"out of band (0.8 Rs), uncoded",15.0,1000000,195,1.9500e-04
+"out of band (0.8 Rs), uncoded",17.5,1000000,185,1.8500e-04
+"out of band (0.8 Rs), uncoded",20.0,1000000,171,1.7100e-04

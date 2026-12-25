@@ -25,6 +25,10 @@ results:
 	$(PY) experiments/e03_isi.py
 	$(PY) experiments/e04_detection.py
 	$(PY) experiments/e05_sync.py
+	$(PY) experiments/e06_coding.py
+	$(PY) experiments/e07_bursts.py
+	$(PY) experiments/e08a_tone.py
+	$(PY) experiments/e08b_hopping.py
 
 clean:
 	rm -rf .pytest_cache build *.egg-info

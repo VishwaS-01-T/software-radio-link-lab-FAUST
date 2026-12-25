@@ -4,14 +4,14 @@ A software model of a digital radio link: modem, channel, synchronising receiver
 frequency hopping and a real-time spectrum analyser. Every block is checked against theory or a
 reference implementation before the next block is built on it.
 
-Status: week 3 of 6 (synchronisation: frequency, timing and carrier recovery).
+Status: week 4 of 6 (error correction, interleaving, interference and frequency hopping).
 
 ## Run it
 
 ```bash
 make venv      # create .venv and install the package with test dependencies
 make test      # fast tests, as CI runs them
-make results   # regenerate every plot and CSV in results/ (about 3 minutes)
+make results   # regenerate every plot and CSV in results/ (about 6 minutes)
 ```
 
 ## Results so far
@@ -113,14 +113,69 @@ slipped by 90° or 180° (BER 0.5 or 0.9 for the whole frame). The 4th-power est
 whole burst is around 1000× more accurate, so the loop now starts at zero residual frequency and
 takes only the phase from the preamble. Catastrophic frames at 4.5 dB went from 21 in 300 to 0.
 
+### E6: what coding buys
+
+![Coding gain](results/e06_coding.png)
+
+QPSK over AWGN with Eb/N0 counted per information bit, including the six tail bits, so no gain is
+faked. The convolutional code (constraint length 7, rate 1/2, generators 171 and 133 octal) with
+soft-decision Viterbi reaches BER 1e-4 at 3.5 dB, 4.9 dB better than uncoded. Hard decisions give
+up 2.3 dB of that, close to the classic 2 dB. Hamming(7,4) gains only 0.3 dB: it corrects one
+error per 7 bits, and its rate of 4/7 costs almost as much as it recovers. The encoder and the
+Viterbi decoder are checked against scikit-commpy in the tests.
+
+### E7: interleaving against bursts
+
+![Burst errors](results/e07_bursts.png)
+
+A Gilbert–Elliott channel puts 5 percent of symbols into bursts with 20 dB more noise. Without an
+interleaver the code falls apart as soon as bursts are 2 symbols long. A 44 × 46 block interleaver
+keeps the frame error rate around 5 to 8 percent for bursts up to 16 symbols. Beyond the
+interleaver's depth (22 symbols) it degrades, as it must. Even 1-symbol bursts benefit, because one
+QPSK symbol carries two coded bits from the same trellis step and the interleaver separates them.
+
+### E8a: a narrowband interferer
+
+![Tone interference](results/e08a_tone.png)
+
+A continuous tone at 0.1 × symbol rate sits inside the signal band and raises the uncoded BER from
+2e-4 to 0.4 as it grows to 10 dB above the signal. The same tone at 0.8 × symbol rate is outside the
+band, and the matched filter removes it completely. Coding shows a cliff: soft Viterbi is worse than
+uncoded when the interferer is as strong as the signal, then error-free (in 1e6 bits) from about
+7.5 dB SIR. The script also writes `data/tone_interference.sigmf-data`, a 2 MS/s recording in
+which the tone switches on halfway through, for the week 5 spectrum analyser.
+
+### E8b: frequency hopping
+
+![Frequency hopping](results/e08b_hopping.png)
+
+Sixteen hops per frame across 16 channels, with an interferer 10 dB above the signal on M of them.
+
+- **A fixed channel** fails whenever it is one of the M, about M/16 of the time, coded or not.
+  Coding cannot fix a channel that is drowned for the whole frame.
+- **Hopping without coding is worse than not hopping**: one hit hop out of 16 ruins the frame, so
+  one interfered channel already gives a 65 percent frame error rate.
+- **Hopping with coding and hard decisions** helps a little, but the hit hops still feed confident
+  wrong bits into the decoder.
+- **Hopping with coding and per-hop weighting wins.** The receiver measures each hop's noise and
+  scales its soft values by it, so a hit hop counts for almost nothing, close to an erasure. With 4
+  of 16 channels interfered it fails 1.5 percent of the time against 27 percent for a fixed channel.
+  It loses only once half the channels are interfered, where too few clean hops are left.
+
+This is a system-level model: each hop is simulated at baseband with its own noise level, not as a
+wideband waveform. Real systems derive the hop sequence from a shared key; a seeded generator stands
+in for that here.
+
 ## Layout
 
 ```text
 radiolink/
   bits.py      PRBS-15, CRC-16/CCITT-FALSE, byte and bit conversion
-  mod.py       BPSK and Gray-mapped QPSK, hard demapping
+  mod.py       BPSK and Gray-mapped QPSK, hard and soft demapping
   pulse.py     RRC design, shaping, matched filter, residual ISI
-  channel.py   AWGN, frequency and phase offset, fractional delay, sample-clock offset, random start
+  channel.py   AWGN, offsets, fractional delay, clock offset, random start, burst noise, tone interferer
+  fec.py       Hamming(7,4), convolutional code, batch Viterbi decoder, block interleaver
+  fhss.py      hop sequence, per-hop channel, per-hop noise estimate
   frame.py     preamble, header, payload and CRC: build and parse
   tx.py        frame to shaped waveform
   sync.py      coarse frequency, preamble detection, Gardner timing, Costas carrier loop
@@ -130,5 +185,6 @@ radiolink/
   sim.py       end-to-end BER helpers
 experiments/   one script per experiment, each writing results/eNN_*.csv and .png
 results/       generated output, never edited by hand
+data/          generated I/Q recordings in SigMF format
 tests/         pytest suite
 ```

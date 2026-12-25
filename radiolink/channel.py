@@ -32,6 +32,59 @@ def awgn(
     return symbols + np.sqrt(n0 / 2.0) * noise
 
 
+def gilbert_elliott_states(n: int, mean_burst: float, bad_fraction: float, rng: np.random.Generator) -> np.ndarray:
+    """Two-state Markov chain per symbol (True = bad), as alternating geometric run lengths.
+
+    Bad runs last mean_burst symbols on average; the chain spends bad_fraction of the time bad.
+    """
+    p_bg = 1.0 / mean_burst  # leave the bad state
+    p_gb = p_bg * bad_fraction / (1.0 - bad_fraction)  # enter it
+    states = np.empty(n, dtype=bool)
+    bad = rng.random() < bad_fraction  # start in the stationary distribution
+    i = 0
+    while i < n:
+        run = int(rng.geometric(p_bg if bad else p_gb))
+        states[i : i + run] = bad
+        i += run
+        bad = not bad
+    return states
+
+
+def burst_awgn(
+    symbols: np.ndarray,
+    ebn0_db: float,
+    bits_per_symbol: int,
+    rng: np.random.Generator,
+    *,
+    mean_burst: float,
+    bad_fraction: float,
+    bad_penalty_db: float = 20.0,
+    code_rate: float = 1.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """AWGN whose noise power jumps by bad_penalty_db during Gilbert-Elliott bad bursts.
+
+    Returns (received, states). With the default 20 dB penalty, bad symbols are close to random.
+    """
+    states = gilbert_elliott_states(symbols.size, mean_burst, bad_fraction, rng)
+    n0 = noise_n0(ebn0_db, bits_per_symbol, code_rate)
+    sigma = np.sqrt(n0 / 2.0) * np.where(states, 10 ** (bad_penalty_db / 20), 1.0)
+    noise = rng.standard_normal(symbols.size) + 1j * rng.standard_normal(symbols.size)
+    return symbols + sigma * noise, states
+
+
+def tone_interference(
+    x: np.ndarray, sir_db: float, freq_norm: float, sps: int, rng: np.random.Generator, es: float = 1.0
+) -> np.ndarray:
+    """Add a continuous-wave interferer at freq_norm * symbol rate from the carrier.
+
+    SIR compares the signal's average power per sample (Es / sps for a unit-energy pulse) with
+    the tone's power, before any receive filtering. The tone starts at a random phase.
+    """
+    amplitude = np.sqrt(es / sps / 10 ** (sir_db / 10))
+    n = np.arange(x.size)
+    return x + amplitude * np.exp(1j * (2 * np.pi * freq_norm * n / sps + rng.uniform(0, 2 * np.pi)))
+
+
 def frequency_offset(x: np.ndarray, cfo_norm: float, sps: int, phase_rad: float = 0.0) -> np.ndarray:
     """Rotate by a carrier frequency offset of cfo_norm * symbol rate, starting at phase_rad."""
     n = np.arange(x.size)

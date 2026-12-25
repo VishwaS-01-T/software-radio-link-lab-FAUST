@@ -34,5 +34,20 @@ def qpsk_demap_hard(symbols: np.ndarray) -> np.ndarray:
     return out.reshape(-1)
 
 
+def bpsk_demap_soft(symbols: np.ndarray, n0: float | None = None) -> np.ndarray:
+    """Soft values, positive for bit 0. With n0 given they are LLRs: 4 * Re(r) / N0."""
+    soft = np.real(symbols).astype(np.float64)
+    return soft * 4.0 / n0 if n0 else soft
+
+
+def qpsk_demap_soft(symbols: np.ndarray, n0: float | None = None) -> np.ndarray:
+    """Soft values [I0, Q0, I1, Q1, ...], positive for bit 0. With n0 they are LLRs: 2*sqrt(2)*x / N0."""
+    soft = np.empty(2 * symbols.size)
+    soft[0::2] = np.real(symbols)
+    soft[1::2] = np.imag(symbols)
+    return soft * 2.0 * np.sqrt(2.0) / n0 if n0 else soft
+
+
 MODULATORS = {"bpsk": bpsk, "qpsk": qpsk}
 HARD_DEMAPPERS = {"bpsk": bpsk_demap_hard, "qpsk": qpsk_demap_hard}
+SOFT_DEMAPPERS = {"bpsk": bpsk_demap_soft, "qpsk": qpsk_demap_soft}

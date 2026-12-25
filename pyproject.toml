@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.4"]
+dev = ["pytest>=7.4", "scikit-commpy>=0.8"]  # commpy is a reference for FEC tests
 
 [tool.setuptools]
 packages = ["radiolink"]
