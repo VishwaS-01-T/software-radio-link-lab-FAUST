@@ -4,15 +4,19 @@ A software model of a digital radio link: modem, channel, synchronising receiver
 frequency hopping and a real-time spectrum analyser. Every block is checked against theory or a
 reference implementation before the next block is built on it.
 
-Status: week 4 of 6 (error correction, interleaving, interference and frequency hopping).
+Status: week 5 of 6 (real-time spectrum analyser with interference detection).
 
 ## Run it
 
 ```bash
-make venv      # create .venv and install the package with test dependencies
+make venv      # create .venv and install the package with test and analyser dependencies
 make test      # fast tests, as CI runs them
+make data      # generate the I/Q recording in data/ (6 MB, not committed)
 make results   # regenerate every plot and CSV in results/ (about 6 minutes)
+make analyser  # build the web UI and serve the live analyser at http://localhost:8000
 ```
+
+`make analyser` needs Node.js for the front end.
 
 ## Results so far
 
@@ -166,6 +170,51 @@ This is a system-level model: each hop is simulated at baseband with its own noi
 wideband waveform. Real systems derive the hop sequence from a shared key; a seeded generator stands
 in for that here.
 
+### E9: the spectrum analyser
+
+A live analyser in the browser: spectrum, scrolling waterfall, peaks, measurements and an alert
+panel that flags new signals and noise-floor rises. It runs on a synthetic scene (two QPSK signals,
+a steady carrier, and an interferer that appears at 10 s), on SigMF recordings, or on an RTL-SDR
+(receive only, with the optional `pyrtlsdr`).
+
+```text
+source thread -> bounded queue (drops oldest) -> engine: Hann window, FFT, Welch average per frame
+-> noise floor, peaks, interference detector -> WebSocket: 48-byte header + 1 byte per bin
+-> React: canvas spectrum and waterfall, alerts, measurements
+```
+
+![Recorded interferer flagged](results/e09_waterfall.png)
+
+On `data/tone_interference` the interferer switches on at 4.0 s and is flagged at 4.19 s, +14 dB at
+6.10 to 6.35 kHz, with no false alarm before it. Each bin's baseline is its median over 30
+one-second snapshots. A bin alarms when it stays 10 dB above baseline for 3 frames, and bins in
+alarm are not learned, so a persistent interferer stays flagged rather than becoming "normal".
+
+![Analyser accuracy](results/e09_analyser.png)
+
+- **Frequency:** tones are located to 0.012 bins RMS. The error is the known bias of parabolic
+  interpolation on a Hann window (at most 0.016 bins), not noise.
+- **Level:** a Hann window reads a tone up to 1.42 dB low between bins (scalloping). A flat-top
+  window is within 0.01 dB. Refining the level with the same parabola overshoots by up to 0.3 dB.
+- **SNR** of a QPSK signal is measured within 0.16 dB of the truth from 5 to 30 dB.
+- **Occupied bandwidth:** 99 percent of RRC-shaped QPSK (roll-off 0.35) lies within 1.164 × the
+  symbol rate, against 1.167 for an ideal raised cosine. That is less than the full (1 + β) = 1.35
+  width, because the roll-off region carries little power.
+- **Speed:** about 40 MS/s on one core with all detectors, 20 times the 2 MS/s demo rate. Live,
+  including the server and the synthetic source, the real-time factor is about 0.1 with no
+  dropped blocks.
+
+Three problems found while building it:
+
+- **A median that stalled the pipeline.** The first detector kept 30 s of frames (450 × 4096 bins)
+  and recomputed their median once a second. That took longer than the 32 ms of samples the queue
+  could hold, so blocks were dropped. Keeping one snapshot per second makes the median 2.3 ms.
+- **Ripple reported as peaks.** The peak finder listed bumps on top of the QPSK plateau. A peak now
+  has to stand 6 dB above the median of the bins around it, not just above the noise floor.
+- **A recording too short to test with.** The first recording lasted 0.1 s, so when looped the
+  interferer was present from the start and never counted as new. The new 6 s recording gives the
+  analyser 4 s to learn a baseline first.
+
 ## Layout
 
 ```text
@@ -183,8 +232,15 @@ radiolink/
   metrics.py   BER Monte Carlo, EVM
   theory.py    theoretical BER
   sim.py       end-to-end BER helpers
+analyzer/
+  sources.py   synthetic, SigMF file and RTL-SDR sources; producer thread with a bounded queue
+  dsp.py       windows, normalised power spectrum, Welch and exponential averaging
+  detectors.py noise floor, peaks, occupied bandwidth, band SNR, interference detector
+  engine.py    blocks to frames, with measurements and real-time factor
+  server.py    FastAPI WebSocket server and static UI
+web/           React and TypeScript front end (Vite)
 experiments/   one script per experiment, each writing results/eNN_*.csv and .png
 results/       generated output, never edited by hand
-data/          generated I/Q recordings in SigMF format
+data/          generated I/Q recordings in SigMF format (make data)
 tests/         pytest suite
 ```

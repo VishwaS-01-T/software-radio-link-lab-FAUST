@@ -14,10 +14,12 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.4", "scikit-commpy>=0.8"]  # commpy is a reference for FEC tests
+dev = ["pytest>=7.4", "scikit-commpy>=0.8", "httpx>=0.27"]  # commpy is a reference for FEC tests
+analyser = ["fastapi>=0.110", "uvicorn[standard]>=0.29"]
+rtlsdr = ["pyrtlsdr>=0.3"]
 
 [tool.setuptools]
-packages = ["radiolink"]
+packages = ["radiolink", "analyzer"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

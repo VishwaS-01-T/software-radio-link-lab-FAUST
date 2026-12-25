@@ -1,12 +1,12 @@
 PY := .venv/bin/python
 
-.PHONY: venv test test-all results clean
+.PHONY: venv test test-all data results web analyser clean
 
 # Create the virtual environment and install the package in editable mode.
 venv:
 	python3 -m venv .venv
 	$(PY) -m pip install --upgrade pip
-	$(PY) -m pip install -e '.[dev]'
+	$(PY) -m pip install -e '.[dev,analyser]'
 
 # Fast tests only (what CI runs).
 test:
@@ -16,8 +16,12 @@ test:
 test-all:
 	$(PY) -m pytest -q
 
+# Generate the I/Q recordings in data/ (not committed: 6 MB, and quick to regenerate).
+data:
+	$(PY) experiments/make_recording.py
+
 # Regenerate every plot and CSV in results/.
-results:
+results: data
 	$(PY) experiments/e01_ber.py
 	$(PY) experiments/e01_ber.py --sps 8
 	$(PY) experiments/e01_constellation.py
@@ -29,7 +33,17 @@ results:
 	$(PY) experiments/e07_bursts.py
 	$(PY) experiments/e08a_tone.py
 	$(PY) experiments/e08b_hopping.py
+	$(PY) experiments/e09_analyser.py
+
+# Build the browser front end into web/dist.
+web:
+	npm --prefix web install --no-fund --no-audit
+	npm --prefix web run build
+
+# Run the spectrum analyser at http://localhost:8000
+analyser: data web
+	.venv/bin/uvicorn analyzer.server:app --port 8000
 
 clean:
-	rm -rf .pytest_cache build *.egg-info
+	rm -rf .pytest_cache build *.egg-info web/dist
 	find . -name __pycache__ -type d -prune -exec rm -rf {} +
